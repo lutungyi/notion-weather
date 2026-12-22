@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>台北天氣</title>
+<style>
+:root{--ink:#262626;--mute:#6f6f6f;--line:#262626;--hair:#e4e4e2;--dot:#7d7d7d;--blue:#0F4C81;--bg:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e6e4;--mute:#9b9b98;--line:#d0d0cd;--hair:#373735;--dot:#8f8f8c;--blue:#7fb2e0;--bg:#191919}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{min-height:100%;max-width:1040px;margin:auto;padding:16px 20px;display:grid;grid-template-columns:minmax(250px,300px) 1fr;gap:20px 52px;align-items:center}
+svg{display:block;fill:none;stroke:var(--line);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.dial{position:relative;width:100%;max-width:290px;margin:auto}
+.dial .now{position:absolute;inset:auto 0 0;text-align:center}
+.temp{font-size:46px;font-weight:300;line-height:1;letter-spacing:-.02em;padding-left:.28em}
+.cond{margin-top:8px;font-size:15px}
+.sub{margin-top:4px;font-size:12.5px;color:var(--mute)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:8px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;padding:0}
+.days li{text-align:center;padding:4px 2px;border-left:1px solid var(--hair)}
+.days li:first-child{border-left:0}
+.left{width:100%;max-width:290px;margin:auto}
+.d{font-size:14px}.dt{font-size:12px;color:var(--mute);margin-top:2px}
+.days svg{width:44px;height:44px;margin:12px auto 10px}
+.hi{font-size:18px}.lo{font-size:14px;color:var(--mute);margin-left:6px}
+.rain{font-size:12.5px;color:var(--mute);margin-top:7px}
+.rain.wet{color:var(--blue);font-weight:500}
+.drop{stroke:var(--blue)}.fill{fill:var(--dot);stroke:none}
+.msg{grid-column:1/-1;text-align:center;color:var(--mute);font-size:14px}
+@media (max-width:640px){main{grid-template-columns:1fr;gap:18px;padding:12px}main{align-content:center}.left{max-width:240px}.temp{font-size:36px}.cond{font-size:14px;margin-top:5px}.sub{margin-top:2px;font-size:12px}.days svg{width:36px;height:36px;margin:8px auto}.hi{font-size:16px}.lo{display:block;margin:2px 0 0;font-size:13px}}
+</style>
+</head>
+<body>
+<main id="app"><p class="msg">讀取天氣中</p></main>
+<script>
+const API='https://api.open-meteo.com/v1/forecast?latitude=25.05&longitude=121.53&timezone=Asia%2FTaipei&forecast_days=5&past_days=1'
+ +'&current=temperature_2m,apparent_temperature,weather_code,is_day'
+ +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset';
+const cloud='<path d="M15 33h19a7 7 0 0 0 1-13.9A10.5 10.5 0 0 0 15 17.6 7.8 7.8 0 0 0 15 33z"/>';
+const up='<g transform="translate(0 -5)">'+cloud+'</g>';
+const ray=[0,45,90,135,180,225,270,315].map(a=>`<path d="M24 7v4" transform="rotate(${a} 24 24)"/>`).join('');
+const I={
+ sun:'<circle cx="24" cy="24" r="9"/><circle class="fill" cx="24" cy="24" r="4"/>'+ray,
+ moon:'<circle cx="24" cy="24" r="13"/><circle class="fill" cx="28.5" cy="20" r="5"/>',
+ part:'<circle class="fill" cx="35" cy="13.5" r="5"/>'+'<g transform="translate(-1 3)">'+cloud+'</g>',
+ cloud:cloud,
+ fog:up+'<path d="M13 34h22M17 39h14"/>',
+ rain:up+'<g class="drop"><path d="M18 34l-2 6M25 34l-2 6M32 34l-2 6"/></g>',
+ snow:up+'<g class="fill"><circle cx="17" cy="37" r="1.7"/><circle cx="24" cy="39" r="1.7"/><circle cx="31" cy="37" r="1.7"/></g>',
+ storm:up+'<path class="drop" d="M26 31l-5 6h5l-4 6"/>'};
+function wx(c,day=1){
+ if(c===0)return[day?'晴':'晴朗',day?'sun':'moon'];
+ if(c===1)return['大致晴朗',day?'sun':'moon'];
+ if(c===2)return['多雲時晴','part'];
+ if(c===3)return['陰','cloud'];
+ if(c<=48)return['有霧','fog'];
+ if(c<=57)return['毛毛雨','rain'];
+ if(c===61||c===80)return['小雨','rain'];
+ if(c===65||c===67||c===82)return['大雨','rain'];
+ if(c<=67||c===81)return['有雨','rain'];
+ if(c<=77||c===85||c===86)return['下雪','snow'];
+ return['雷雨','storm'];
+}
+const svg=k=>`<svg viewBox="0 0 48 48" aria-hidden="true">${I[k]}</svg>`;
+const hm=t=>t.slice(11,16), mins=t=>+t.slice(11,13)*60+ +t.slice(14,16);
+function dial(d){
+ const c=d.current,D=d.daily;
+ const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'})),t=n.getHours()*60+n.getMinutes();
+ const r=mins(D.sunrise[1]),s=mins(D.sunset[1]),day=t>=r&&t<=s,early=t<r;
+ const from=day?r:early?mins(D.sunset[0])-1440:s,to=day?s:early?r:mins(D.sunrise[2])+1440,p=(t-from)/(to-from);
+ const ends=day?['日出 '+hm(D.sunrise[1]),'日落 '+hm(D.sunset[1])]:early?['日落 '+hm(D.sunset[0]),'日出 '+hm(D.sunrise[1])]:['日落 '+hm(D.sunset[1]),'日出 '+hm(D.sunrise[2])];
+ const at=(f,R)=>{const a=Math.PI*(1-f);return[150+R*Math.cos(a),150-R*Math.sin(a)]};
+ let ticks='';for(let i=0;i<=12;i++){const[a,b]=at(i/12,i%6?113:109),[x,y]=at(i/12,121);ticks+=`<path d="M${a} ${b}L${x} ${y}"/>`}
+ const[x,y]=at(p,136);
+ return`<section class="dial" aria-label="現在天氣"><svg viewBox="0 0 300 162">
+ <path d="M14 150a136 136 0 0 1 272 0"/><path d="M33 150a117 117 0 0 1 234 0"/>${ticks}
+ <circle ${day?'class="fill"':'style="fill:var(--bg)"'} cx="${x}" cy="${y}" r="11"/>${day?'':`<circle class="fill" cx="${x+3.5}" cy="${y-3}" r="4.5"/>`}</svg>
+ <div class="now"><div class="temp">${Math.round(c.temperature_2m)}°</div><div class="cond">台北　${wx(c.weather_code,c.is_day)[0]}</div>
+ <div class="sub">體感 ${Math.round(c.apparent_temperature)}°</div></div></section>
+ <div class="ends"><span>${ends[0]}</span><span>${ends[1]}</span></div>`;
+}
+function draw(d){
+ const D=d.daily;
+ const li=D.time.map((t,i)=>{if(!i)return'';const w=wx(D.weather_code[i]),q=D.precipitation_probability_max[i],k=new Date(t+'T12:00:00+08:00');
+  return`<li><div class="d">${i>1?'週'+'日一二三四五六'[k.getUTCDay()]:'今天'}</div><div class="dt">${+t.slice(5,7)}/${+t.slice(8)}</div>
+  <span role="img" aria-label="${w[0]}" title="${w[0]}">${svg(w[1])}</span>
+  <div><span class="hi">${Math.round(D.temperature_2m_max[i])}°</span><span class="lo">${Math.round(D.temperature_2m_min[i])}°</span></div>
+  <div class="rain${q>=50?' wet':''}">降雨 ${q??'–'}${q==null?'':'%'}</div></li>`}).join('');
+ app.innerHTML=`<div class="left">${dial(d)}</div><ul class="days">${li}</ul>`;
+}
+const app=document.getElementById('app');let ok=false;
+async function load(){try{const r=await fetch(API);if(!r.ok)throw 0;draw(await r.json());ok=true}catch{if(!ok)app.innerHTML='<p class="msg">現在讀不到天氣，稍後會自動再試。</p>'}}
+load();setInterval(load,15*60*1000);
+</script>
+</body>
+</html>
