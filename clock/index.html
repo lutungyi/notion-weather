@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>時鐘</title>
+<style>
+:root{--ink:#262626;--mute:#6f6f6f;--line:#262626;--dot:#7d7d7d;--bg:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e6e4;--mute:#9b9b98;--line:#d0d0cd;--dot:#8f8f8c;--bg:#191919}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;display:grid;place-items:center;overflow:hidden}
+main{width:min(100%,420px,170vh);padding:0 16px;container-type:inline-size;text-align:center}
+time{display:block}
+.t{font-size:31cqw;font-weight:400;line-height:1;letter-spacing:-.03em}
+.t i{font-style:normal;display:inline-block;transform:translateY(-.07em);margin:0 .02em}
+.d{font-size:max(14px,5cqw);margin-top:.7em}
+svg{display:block;width:100%;margin-top:5cqw;overflow:visible;fill:none;stroke:var(--line);stroke-width:1.3;stroke-linecap:round}
+.fill{fill:var(--dot);stroke:none}
+text{fill:var(--mute);stroke:none;font-size:12px;text-anchor:middle}
+</style>
+</head>
+<body>
+<main>
+<time id="now"><div class="t"><span id="h"></span><i>:</i><span id="m"></span></div><div class="d" id="d"></div></time>
+<svg viewBox="0 0 320 40" role="img" aria-label="今天過了多少"><path d="M10 12h300"/><g id="k"></g><circle class="fill" id="p" cy="12" r="7"/></svg>
+</main>
+<script>
+const $=i=>document.getElementById(i),X=h=>10+h/24*300;
+let k='';for(let h=0;h<=24;h++){const a=h%6?2.5:5.5;k+=`<path d="M${X(h)} ${12-a}V${12+a}"/>`;if(h%6===0)k+=`<text x="${X(h)}" y="35">${h}</text>`}
+$('k').innerHTML=k;
+const F=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+let timer;
+function tick(){
+ clearTimeout(timer);
+ const now=new Date(),o=Object.fromEntries(F.formatToParts(now).map(x=>[x.type,x.value]));
+ $('h').textContent=o.hour;$('m').textContent=o.minute;
+ const w='日一二三四五六'[new Date(Date.UTC(o.year,o.month-1,o.day)).getUTCDay()];
+ $('d').textContent=`${o.month}月${o.day}日　週${w}`;
+ $('p').setAttribute('cx',X(+o.hour+o.minute/60));
+ timer=setTimeout(tick,60000-now%60000+20);
+}
+tick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+</script>
+</body>
+</html>
